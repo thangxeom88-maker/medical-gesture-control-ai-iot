@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090e1a" />
+  <title>Y Tế Thông Minh AI — Nhận Diện Ngón Tay</title>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --surface: #111827;
+      --surface-2: #1a2438;
+      --surface-3: #0d1424;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(600px circle at 15% 0%, rgba(14, 165, 233, 0.12), transparent 60%),
+        radial-gradient(600px circle at 85% 5%, rgba(16, 185, 129, 0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+      user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ── Sticky Top App Bar ── */
+    .topbar {
+      position: sticky;
+      top: max(6px, env(safe-area-inset-top));
+      z-index: 40;
+      background: rgba(17, 24, 39, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .brand-txt {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    .badge-phone {
+      display: none;
+      cursor: pointer;
+      color: var(--cyan);
+    }
+    @media (min-width: 960px) {
+      .badge-phone { display: inline-flex; }
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot.err { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* ── SOS Emergency Banner ── */
+    .sos-alert {
+      display: none;
+      background: linear-gradient(135deg, #991b1b, #e11d48);
+      border: 1.5px solid #fda4af;
+      border-radius: 16px;
+      padding: 12px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: sosPulse 0.85s infinite alternate;
+    }
+    .sos-alert.active {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    @keyframes sosPulse {
+      from { box-shadow: 0 0 10px rgba(244, 63, 94, 0.35); }
+      to   { box-shadow: 0 0 26px rgba(244, 63, 94, 0.95); }
+    }
+    .sos-alert-msg {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.35;
+      flex: 1 1 220px;
+    }
+    .sos-stop-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: none;
+      background: #ffffff;
+      color: #9f1239;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    @media (min-width: 640px) {
+      .sos-stop-btn { width: auto; }
+    }
+
+    /* ── Main Layout Grid ── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 960px) {
+      .workspace {
+        grid-template-columns: 1.45fr 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+    }
+
+    /* ── Camera Stage Card ── */
+    .cam-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+      transition: border-color 0.2s ease;
+    }
+
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #040710;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #cam-view {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    @media (min-width: 640px) {
+      #cam-view { object-fit: contain; }
+    }
+
+    .cam-empty {
+      color: var(--muted);
+      font-size: 13.5px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    /* Floating overlays on video */
+    .cam-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .glass-tag {
+      background: rgba(9, 14, 26, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f1f5f9;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: blink 1.2s infinite;
+    }
+    @keyframes blink {
+      50% { opacity: 0.35; }
+    }
+
+    /* Gesture Progress Bar Strip under Camera */
+    .gesture-bar {
+      padding: 13px 15px;
+      background: linear-gradient(180deg, rgba(26, 36, 56, 0.9), rgba(17, 24, 39, 0.98));
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .gesture-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .finger-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    .finger-count {
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+
+    .finger-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .gesture-name {
+      font-size: 15px;
+      font-weight: 800;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .prog-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      transition: width 0.08s linear;
+    }
+
+    .gesture-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── Mobile Segmented Tab Bar (Hidden on Desktop) ── */
+    .mobile-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    @media (min-width: 960px) {
+      .mobile-tabs { display: none; }
+    }
+
+    .m-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+    }
+    .m-tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ── Right Side Stack ── */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Mobile tab visibility */
+    @media (max-width: 959px) {
+      .panel[data-sec] { display: none; }
+      .panel[data-sec].m-show { display: flex; }
+    }
+
+    .panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── 2x2 Smart Home / Medical Tiles ── */
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .tile {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.18s ease;
+    }
+
+    .tile.light-active {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.20), rgba(26, 36, 56, 0.95));
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.14);
+    }
+
+    .tile.fan-active {
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.22), rgba(26, 36, 56, 0.95));
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.14);
+    }
+
+    .tile.sos-active {
+      background: linear-gradient(145deg, rgba(225, 29, 72, 0.28), rgba(26, 36, 56, 0.95));
+      border-color: rgba(244, 63, 94, 0.8);
+    }
+
+    .tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tile-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--surface-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+    }
+
+    .spin {
+      display: inline-block;
+      animation: spinFan 1.1s linear infinite;
+    }
+    @keyframes spinFan {
+      to { transform: rotate(360deg); }
+    }
+
+    .tile-state {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--muted);
+    }
+    .tile-state.on {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+    }
+
+    .tile-title {
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+
+    .tile-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tile-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tile-actions.single {
+      grid-template-columns: 1fr;
+    }
+
+    .t-btn {
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .t-btn:active { transform: scale(0.95); }
+    .t-btn.on-amber { background: #d97706; border-color: #f59e0b; color: #fff; }
+    .t-btn.on-cyan  { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .t-btn.on-nurse { background: linear-gradient(135deg, #d97706, #ea580c); border: none; color: #fff; }
+    .t-btn.on-sos   { background: linear-gradient(135deg, #dc2626, #e11d48); border: none; color: #fff; }
+
+    /* ── Gesture Guide Grid & Settings ── */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .g-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12.5px;
+    }
+
+    .g-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--surface-3);
+      color: var(--cyan);
+      font-weight: 900;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .s-btn {
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .s-btn.active {
+      border-color: var(--cyan);
+      background: rgba(14, 165, 233, 0.16);
+      color: #7dd3fc;
+    }
+
+    /* ── Timeline Logs ── */
+    .logs {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+    }
+
+    .log-row {
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(26, 36, 56, 0.72);
+      border-left: 3px solid var(--cyan);
+      line-height: 1.35;
+    }
+    .log-row.sos   { border-left-color: var(--rose); background: rgba(159, 18, 57, 0.24); }
+    .log-row.nurse { border-left-color: var(--amber); }
+    .log-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TOP APP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">🏥</div>
+        <div class="brand-txt">
+          <div class="brand-title" id="room-title">Y Tế AI — Phòng 101</div>
+          <div class="brand-sub">Nhận diện bàn tay &amp; ngón tay 3D</div>
+        </div>
+      </div>
+
+      <div class="status-cluster">
+        <div class="badge badge-phone" id="phone-badge" onclick="copyPhoneUrl()" title="Bấm để sao chép link mở trên điện thoại">
+          📱 <span id="phone-url">Đang lấy IP...</span>
+        </div>
+        <div class="badge">
+          <span class="dot warn" id="ws-dot"></span>
+          <span id="ws-txt">WS</span>
+        </div>
+        <div class="badge" onclick="sendAction('reconnect_serial')" style="cursor:pointer" title="Chạm để kết nối lại cổng COM">
+          <span class="dot" id="ser-dot"></span>
+          <span id="ser-txt">COM</span>
+        </div>
+        <button class="icon-btn" onclick="sendAction('reconnect_serial')" title="Kết nối lại cổng Serial">🔄</button>
+      </div>
+    </header>
+
+    <!-- SOS ALERT BANNER -->
+    <div class="sos-alert" id="sos-alert">
+      <div class="sos-alert-msg" id="sos-alert-msg">
+        🚨 CẤP CỨU SOS ĐANG PHÁT! Còi đang hú &amp; gửi Telegram liên tục!
+      </div>
+      <button class="sos-stop-btn" onclick="sendAction('sos_ack')">
+        ✅ XÁC NHẬN &amp; TẮT CÒI SOS
+      </button>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+      <!-- LEFT / TOP: CAMERA + FINGER PROGRESS -->
+      <section class="cam-card" id="cam-card">
+        <div class="cam-stage">
+          <img id="cam-view" alt="Luồng Camera AI" />
+          <div class="cam-empty" id="cam-empty">
+            Đang kết nối luồng Camera WebSocket...
+          </div>
+
+          <div class="cam-hud-top">
+            <div class="glass-tag">
+              <span class="live-dot"></span>
+              <span id="fps-badge">LIVE</span>
+            </div>
+            <div class="glass-tag" id="hand-badge">
+              🤚 0 ngón
+            </div>
+          </div>
+        </div>
+
+        <div class="gesture-bar">
+          <div class="gesture-head">
+            <div class="finger-pill">
+              <span class="finger-count" id="finger-num">0</span>
+              <span class="finger-lbl">ngón</span>
+            </div>
+            <div class="gesture-name" id="gesture-label" style="color:#94a3b8">
+              Chờ cử chỉ tay (1–4, 6, 10)
+            </div>
+          </div>
+
+          <div class="prog-track">
+            <div class="prog-fill" id="prog-fill"></div>
+          </div>
+
+          <div class="gesture-foot">
+            <span id="hold-hint">Giơ bàn tay vào khung trước camera</span>
+            <strong id="prog-pct">0%</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- MOBILE 3-TAB BAR -->
+      <nav class="mobile-tabs" id="mobile-tabs">
+        <button class="m-tab active" data-target="controls">⚡ Điều Khiển</button>
+        <button class="m-tab" data-target="guide">🤚 Cử Chỉ &amp; AI</button>
+        <button class="m-tab" data-target="logs">📋 Nhật Ký <span id="log-count"></span></button>
+      </nav>
+
+      <!-- RIGHT / BOTTOM STACK -->
+      <div class="side-stack">
+        <!-- SECTION 1: 2x2 SMART TILES -->
+        <section class="panel m-show" data-sec="controls">
+          <div class="panel-hdr">
+            <span>⚡ Điều Khiển Thiết Bị Nhanh</span>
+            <span style="font-size:11px; text-transform:none">Chạm để bật/tắt ngay</span>
+          </div>
+
+          <div class="tiles">
+            <!-- Tile 1: Light -->
+            <div class="tile" id="tile-light">
+              <div>
+                <div class="tile-top">
+                  <div class="tile-icon">💡</div>
+                  <span class="tile-state" id="light-state">TẮT</span>
+                </div>
+                <div class="tile-title" style="margin-top:8px">Đèn Phòng</div>
+                <div class="tile-sub">1 ngón bật · 2 ngón tắt</div>
+              </div>
+              <div class="tile-actions">
+                <button class="t-btn on-amber" onclick="sendCmd(1)">Bật</button>
+                <button class="t-btn" onclick="sendCmd(2)">Tắt</button>
+              </div>
+            </div>
+
+            <!-- Tile 2: Fan -->
+            <div class="tile" id="tile-fan">
+              <div>
+                <div class="tile-top">
+                  <div class="tile-icon"><span id="fan-emoji">🌀</span></div>
+                  <span class="tile-state" id="fan-state">TẮT</span>
+                </div>
+                <div class="tile-title" style="margin-top:8px">Quạt Mát</div>
+                <div class="tile-sub">3 ngón bật · 4 ngón tắt</div>
+              </div>
+              <div class="tile-actions">
+                <button class="t-btn on-cyan" onclick="sendCmd(3)">Bật</button>
+                <button class="t-btn" onclick="sendCmd(4)">Tắt</button>
+              </div>
+            </div>
+
+            <!-- Tile 3: Nurse Call -->
+            <div class="tile">
+              <div>
+                <div class="tile-top">
+                  <div class="tile-icon">🔔</div>
+                  <span class="tile-state">6 NGÓN</span>
+                </div>
+                <div class="tile-title" style="margin-top:8px">Gọi Y Tá</div>
+                <div class="tile-sub">Còi 3 bíp + Telegram</div>
+              </div>
+              <div class="tile-actions single">
+                <button class="t-btn on-nurse" onclick="sendCmd(6)">🔔 Gọi Hỗ Trợ</button>
+              </div>
+            </div>
+
+            <!-- Tile 4: SOS -->
+            <div class="tile" id="tile-sos">
+              <div>
+                <div class="tile-top">
+                  <div class="tile-icon">🚨</div>
+                  <span class="tile-state" id="sos-state">AN TOÀN</span>
+                </div>
+                <div class="tile-title" style="margin-top:8px">Cấp Cứu SOS</div>
+                <div class="tile-sub">10 ngón (siêu nhạy 0.5s)</div>
+              </div>
+              <div class="tile-actions">
+                <button class="t-btn on-sos" onclick="sendCmd(10)">SOS</button>
+                <button class="t-btn" onclick="sendAction('sos_ack')">Tắt Còi</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: GESTURE GUIDE & AI SETTINGS -->
+        <section class="panel" data-sec="guide">
+          <div class="panel-hdr">
+            <span>🤚 Bảng Cử Chỉ Tay Chuẩn</span>
+          </div>
+
+          <div class="guide-grid">
+            <div class="g-item"><span class="g-num">1</span><span>💡 Bật đèn</span></div>
+            <div class="g-item"><span class="g-num">2</span><span>💡 Tắt đèn</span></div>
+            <div class="g-item"><span class="g-num">3</span><span>🌀 Bật quạt</span></div>
+            <div class="g-item"><span class="g-num">4</span><span>🌀 Tắt quạt</span></div>
+            <div class="g-item"><span class="g-num">6</span><span>🔔 Gọi y tá (5+1)</span></div>
+            <div class="g-item"><span class="g-num" style="color:#f43f5e">10</span><span>🚨 Cấp cứu (5+5)</span></div>
+          </div>
+
+          <div class="panel-hdr" style="margin-top:2px">
+            <span>⚙️ Tuỳ Chỉnh Nhận Diện Tay</span>
+          </div>
+          <div class="settings-row">
+            <button class="s-btn active" id="btn-filter" onclick="sendAction('toggle_filter')">
+              🛡️ Lọc tư thế tay: BẬT
+            </button>
+            <button class="s-btn" id="btn-debug" onclick="sendAction('toggle_debug')">
+              🔍 Điểm số khớp: TẮT
+            </button>
+          </div>
+        </section>
+
+        <!-- SECTION 3: REAL-TIME LOGS -->
+        <section class="panel" data-sec="logs">
+          <div class="panel-hdr">
+            <span>📋 Nhật Ký Hoạt Động</span>
+            <button class="t-btn" style="min-height:26px; padding:2px 10px; font-size:11px" onclick="clearLogs()">Xoá</button>
+          </div>
+          <div class="logs" id="log-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const camImg       = document.getElementById("cam-view");
+    const camEmpty     = document.getElementById("cam-empty");
+    const camCard      = document.getElementById("cam-card");
+    const wsDot        = document.getElementById("ws-dot");
+    const wsTxt        = document.getElementById("ws-txt");
+    const serDot       = document.getElementById("ser-dot");
+    const serTxt       = document.getElementById("ser-txt");
+    const phoneUrlEl   = document.getElementById("phone-url");
+    const fpsBadge     = document.getElementById("fps-badge");
+    const handBadge    = document.getElementById("hand-badge");
+    const fingerNum    = document.getElementById("finger-num");
+    const gestureLabel = document.getElementById("gesture-label");
+    const progFill     = document.getElementById("prog-fill");
+    const progPct      = document.getElementById("prog-pct");
+    const holdHint     = document.getElementById("hold-hint");
+
+    const tileLight    = document.getElementById("tile-light");
+    const tileFan      = document.getElementById("tile-fan");
+    const tileSos      = document.getElementById("tile-sos");
+    const fanEmoji     = document.getElementById("fan-emoji");
+    const lightState   = document.getElementById("light-state");
+    const fanState     = document.getElementById("fan-state");
+    const sosState     = document.getElementById("sos-state");
+    const sosAlert     = document.getElementById("sos-alert");
+    const sosAlertMsg  = document.getElementById("sos-alert-msg");
+    const btnFilter    = document.getElementById("btn-filter");
+    const btnDebug     = document.getElementById("btn-debug");
+    const logList      = document.getElementById("log-list");
+    const logCountEl   = document.getElementById("log-count");
+    const roomTitle    = document.getElementById("room-title");
+
+    const GESTURE_VI = {
+      1:  { text: "💡 1 Ngón — Bật Đèn",        color: "#fbbf24" },
+      2:  { text: "💡 2 Ngón — Tắt Đèn",        color: "#cbd5e1" },
+      3:  { text: "🌀 3 Ngón — Bật Quạt",       color: "#38bdf8" },
+      4:  { text: "🌀 4 Ngón — Tắt Quạt",       color: "#94a3b8" },
+      6:  { text: "🔔 6 Ngón — Gọi Y Tá",       color: "#f59e0b" },
+      10: { text: "🚨 10 Ngón — Cấp Cứu SOS!",  color: "#f43f5e" },
+    };
+
+    // Mobile tab switching
+    let activeTab = "controls";
+    let unreadLogs = 0;
+    document.querySelectorAll("#mobile-tabs .m-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.target;
+        document.querySelectorAll("#mobile-tabs .m-tab").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".panel[data-sec]").forEach(p => {
+          p.classList.toggle("m-show", p.dataset.sec === activeTab);
+        });
+        if (activeTab === "logs") {
+          unreadLogs = 0;
+          logCountEl.textContent = "";
+        }
+      });
+    });
+
+    let ws = null;
+    let prevBlobUrl = null;
+    let currentLanUrl = "";
+
+    function connectWS() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.binaryType = "blob";
+
+      ws.onopen = () => {
+        wsDot.className = "dot ok";
+        wsTxt.textContent = "Online";
+      };
+
+      ws.onclose = () => {
+        wsDot.className = "dot err";
+        wsTxt.textContent = "Mất kết nối";
+        setTimeout(connectWS, 1200);
+      };
+
+      ws.onmessage = (ev) => {
+        if (ev.data instanceof Blob) {
+          const url = URL.createObjectURL(ev.data);
+          camImg.onload = () => {
+            if (prevBlobUrl) URL.revokeObjectURL(prevBlobUrl);
+            prevBlobUrl = url;
+          };
+          camImg.src = url;
+          camImg.style.display = "block";
+          camEmpty.style.display = "none";
+          return;
+        }
+
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "state") renderState(msg);
+          else if (msg.type === "log") appendLog(msg);
+        } catch (e) {}
+      };
+    }
+
+    function renderState(s) {
+      if (s.room_id) roomTitle.textContent = `Y Tế AI — ${s.room_id}`;
+      if (s.lan_url && s.lan_url !== currentLanUrl) {
+        currentLanUrl = s.lan_url;
+        phoneUrlEl.textContent = s.lan_url.replace("http://", "");
+      }
+
+      fpsBadge.textContent = `LIVE · ${s.fps || 0} FPS`;
+
+      if (s.serial_connected) {
+        serDot.className = "dot ok";
+        serTxt.textContent = s.serial_port;
+      } else {
+        serDot.className = "dot warn";
+        serTxt.textContent = "Chưa nối COM";
+      }
+
+      const shownCount = (s.voted !== null && s.voted !== undefined) ? s.voted : s.total_fingers;
+      fingerNum.textContent = shownCount;
+      handBadge.textContent = `🤚 ${shownCount} ngón`;
+
+      const gInfo = GESTURE_VI[s.voted];
+      if (gInfo) {
+        gestureLabel.textContent = gInfo.text;
+        gestureLabel.style.color = gInfo.color;
+        camCard.style.borderColor = gInfo.color;
+
+        const pct = Math.round((s.progress || 0) * 100);
+        progFill.style.width = `${pct}%`;
+        progPct.textContent  = `${pct}%`;
+
+        if (s.triggered) {
+          holdHint.textContent = "✅ Đã kích hoạt lệnh! (Hạ tay / đổi cử chỉ)";
+          holdHint.style.color = "#10b981";
+        } else if (s.cooldown_left > 0) {
+          holdHint.textContent = `⏳ Chờ hồi lệnh ${s.cooldown_left.toFixed(1)}s`;
+          holdHint.style.color = "#f59e0b";
+        } else {
+          holdHint.textContent = `Giữ yên tay thêm ${(s.hold_rem || 0).toFixed(1)}s...`;
+          holdHint.style.color = "#e2e8f0";
+        }
+      } else {
+        camCard.style.borderColor = "";
+        progFill.style.width = "0%";
+        progPct.textContent  = "0%";
+        holdHint.style.color = "#94a3b8";
+
+        if (s.reject_reason) {
+          gestureLabel.textContent = `Nhắc tư thế: ${s.reject_reason}`;
+          gestureLabel.style.color = "#f59e0b";
+          holdHint.textContent = "Giơ thẳng lòng bàn tay vào giữa khung hình";
+        } else if (s.total_fingers > 0) {
+          gestureLabel.textContent = `${s.total_fingers} ngón (Không gán lệnh)`;
+          gestureLabel.style.color = "#94a3b8";
+          holdHint.textContent = "Hỗ trợ các mức: 1, 2, 3, 4, 6 hoặc 10 ngón";
+        } else {
+          gestureLabel.textContent = "Chờ cử chỉ tay (1–4, 6, 10)";
+          gestureLabel.style.color = "#94a3b8";
+          holdHint.textContent = "Giơ bàn tay vào khung trước camera";
+        }
+      }
+
+      // Light tile
+      tileLight.classList.toggle("light-active", !!s.light_on);
+      lightState.textContent = s.light_on ? "ĐANG BẬT" : "TẮT";
+      lightState.className   = s.light_on ? "tile-state on" : "tile-state";
+
+      // Fan tile
+      tileFan.classList.toggle("fan-active", !!s.fan_on);
+      fanEmoji.className   = s.fan_on ? "spin" : "";
+      fanState.textContent = s.fan_on ? "ĐANG BẬT" : "TẮT";
+      fanState.className   = s.fan_on ? "tile-state on" : "tile-state";
+
+      // SOS state
+      tileSos.classList.toggle("sos-active", !!s.sos_active);
+      if (s.sos_active) {
+        sosAlert.classList.add("active");
+        sosAlertMsg.textContent = `🚨 CẤP CỨU SOS (#${s.sos_count || 1}) — Còi đang hú & gửi Telegram liên tục!`;
+        sosState.textContent = "BÁO ĐỘNG!";
+        sosState.style.color = "#fda4af";
+      } else {
+        sosAlert.classList.remove("active");
+        sosState.textContent = "AN TOÀN";
+        sosState.style.color = "";
+      }
+
+      btnFilter.textContent = `🛡️ Lọc tư thế tay: ${s.filter_enabled ? "BẬT" : "TẮT"}`;
+      btnFilter.classList.toggle("active", !!s.filter_enabled);
+
+      btnDebug.textContent = `🔍 Điểm số khớp: ${s.show_debug ? "BẬT" : "TẮT"}`;
+      btnDebug.classList.toggle("active", !!s.show_debug);
+    }
+
+    function appendLog(item) {
+      const div = document.createElement("div");
+      div.className = "log-row " + (item.level || "");
+      const cmdStr = item.cmd ? `<span>${item.cmd}</span>` : "<span></span>";
+      div.innerHTML = `
+        <div class="log-meta"><span>${item.time} · <strong>${item.source}</strong></span>${cmdStr}</div>
+        <div>${item.label}</div>
+      `;
+      logList.prepend(div);
+      while (logList.children.length > 40) {
+        logList.removeChild(logList.lastChild);
+      }
+      if (window.innerWidth < 960 && activeTab !== "logs") {
+        unreadLogs++;
+        logCountEl.textContent = `(${unreadLogs})`;
+      }
+    }
+
+    function clearLogs() {
+      logList.innerHTML = "";
+      unreadLogs = 0;
+      logCountEl.textContent = "";
+    }
+
+    function copyPhoneUrl() {
+      if (!currentLanUrl) return;
+      navigator.clipboard?.writeText(currentLanUrl);
+      const old = phoneUrlEl.textContent;
+      phoneUrlEl.textContent = "Đã chép link!";
+      setTimeout(() => { phoneUrlEl.textContent = old; }, 1400);
+    }
+
+    function sendCmd(count) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action: "trigger_gesture", count }));
+      }
+    }
+
+    function sendAction(action) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action }));
+      }
+    }
+
+    connectWS();
+  </script>
+</body>
+</html>

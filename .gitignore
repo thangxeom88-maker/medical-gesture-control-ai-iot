@@ -1,0 +1,27 @@
+# Bảo mật cục bộ (Telegram Token, Chat ID & cổng COM riêng từng máy)
+pc_client/secrets_local.py
+.env
+*.local.py
+
+# Python cache & môi trường ảo
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Mô hình cũ không còn dùng & file test phụ
+pc_client/blaze_face_short_range.tflite
+pc_client/efficientdet_lite0.tflite
+pc_client/check_mp.py
+
+# Chỉ bỏ qua các file Word ở thư mục gốc (bản chính thức nằm trong docs/)
+/*.docx
+~$*.docx
+
+# Hệ điều hành & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
