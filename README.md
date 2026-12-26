@@ -14,6 +14,38 @@
 
 ---
 
+## Mô phỏng Nhà máy 3D và phòng học phần mềm
+
+Phiên bản mới nhất có một mô phỏng 3D độc lập dành cho học sinh, giáo viên và người trình diễn dự án. Toàn bộ trải nghiệm được đóng gói trong một tệp HTML duy nhất, có thể mở trực tiếp bằng Chrome hoặc Edge mà không cần cài máy chủ web.
+
+Mở mô phỏng tại [mo_phong_3d_nha_may.html](mo_phong_3d_nha_may.html).
+
+Mô phỏng gồm sáu tầng học tập:
+
+| Tầng | Nội dung |
+|:---:|:---|
+| 01 | Nhận diện hành trình cử chỉ bằng hình ảnh 3D |
+| 02 | Mô phỏng bộ điều khiển và luồng xử lý |
+| 03 | Quan sát đèn, quạt, còi và LCD phản hồi |
+| 04 | Khám phá từng linh kiện, chân nối và dây tín hiệu |
+| 05 | Làm bài kiểm tra tương tác |
+| 06 | Học mã nguồn từ webcam đến thiết bị |
+
+Tầng 06 giải thích trực quan các hàm Python, C++ và JavaScript trong dự án. Học sinh có thể xem đúng tệp và số dòng gốc, nghe thuyết minh tiếng Việt, bấm vào từng dòng mã để nghe lại, tua lời giảng, thay đổi tốc độ và bật chế độ tự chuyển bài. Phần mềm có 47 bài thuyết minh với 548 mốc đồng bộ dòng mã.
+
+Tầng 05 có 180 câu hỏi, trong đó 120 câu yêu cầu đọc đoạn mã thật và xác định chức năng của hàm. Sau khi chọn đáp án, hệ thống hiển thị lời giải, tô sáng phần mã liên quan và đọc giải thích bằng tiếng Việt. Các câu hỏi bao phủ MediaPipe, tính góc khớp, đếm ngón, lọc cử chỉ, gói XOR, UART, ESP32, Arduino, relay, còi, LCD, Telegram và WebSocket.
+
+### Cách mở nhanh
+
+1. Tải repository về máy.
+2. Mở tệp mo_phong_3d_nha_may.html bằng Chrome hoặc Edge.
+3. Chọn **Tầng 05 → Đọc mã** để làm câu hỏi.
+4. Chọn **Tầng 06 → Nghe giảng** để xem bài học theo từng hàm.
+
+Webcam chỉ được yêu cầu khi người dùng bấm **Bật webcam** trong Tầng 06. Chế độ tay mẫu và toàn bộ câu hỏi hoạt động ngoại tuyến. Mô phỏng không gửi lệnh đến mạch thật, không gửi ảnh ra ngoài và không thay thế thiết bị gọi y tá chuyên dụng.
+
+---
+
 ## 1. Tổng quan & Điểm nổi bật kỹ thuật
 
 Trong buồng bệnh nội trú và chăm sóc tại gia đình, bệnh nhân yếu vận động hoặc đang đặt nội khí quản khó vươn tay tới công tắc tường hay phát âm điều khiển bằng giọng nói. Dự án giải quyết triệt để bài toán này bằng **thị giác máy tính 3D thời gian thực kết hợp phần cứng IoT cách ly an toàn 5V DC**:
